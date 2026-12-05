@@ -1,4 +1,4 @@
-const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+const API_BASE = import.meta.env.VITE_API_URL || "https://booking-manager-t3ol.onrender.com/api";
 
 async function handleResponse(res) {
   const data = await res.json().catch(() => ({}));
