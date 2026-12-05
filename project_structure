@@ -1,0 +1,29 @@
+booking-manager/
+├── backend/
+│   ├── config/
+│   │   └── db.js                  # MySQL / TiDB connection pool
+│   ├── controllers/
+│   │   └── bookingController.js   # Validation, conflict checks & CRUD logic
+│   ├── routes/
+│   │   └── bookingRoutes.js       # /api/bookings route definitions
+│   ├── sql/
+│   │   └── schema.sql             # Database & bookings table schema
+│   ├── .env.example               # Backend environment variable template
+│   ├── package.json
+│   └── server.js                  # Express entry point & /api/health route
+└── frontend/
+    ├── src/
+    │   ├── api/
+    │   │   └── bookingApi.js      # Centralized API client functions
+    │   ├── components/
+    │   │   ├── ClientBookingView.jsx
+    │   │   ├── MotionBackground.jsx
+    │   │   ├── Navbar.jsx
+    │   │   └── OperatorDashboardView.jsx
+    │   ├── constants/
+    │   │   └── bookingConfig.js   # Services & daily time slots
+    │   ├── App.jsx
+    │   ├── App.css
+    │   └── main.jsx
+    ├── .env.example               # Frontend environment variable template
+    └── package.json
