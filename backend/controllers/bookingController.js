@@ -1,4 +1,5 @@
 import pool from "../config/db.js";
+import { sendBookingStatusEmail } from "../utils/mailer.js";
 
 const VALID_STATUSES = ["pending", "confirmed", "declined", "completed"];
 
@@ -114,7 +115,20 @@ export const updateBooking = async (req, res) => {
     }
 
     const [updated] = await pool.query("SELECT * FROM bookings WHERE id = ?", [id]);
-    res.json(updated[0]);
+    const bookingRecord = updated[0];
+
+    // Send email only when status is explicitly changed to confirmed or declined
+    if (
+      status !== undefined &&
+      bookingRecord &&
+      (bookingRecord.status === "confirmed" || bookingRecord.status === "declined")
+    ) {
+      sendBookingStatusEmail(bookingRecord).catch((err) => {
+        console.error("Failed to send booking status email:", err.message);
+      });
+    }
+
+    res.json(bookingRecord);
   } catch (err) {
     console.error("Error updating booking:", err);
     res.status(500).json({ message: "Failed to update booking." });

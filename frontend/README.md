@@ -13,6 +13,8 @@ A full-stack appointment scheduling and request management application featuring
   - Filter by status (`all`, `pending`, `confirmed`, `completed`, `declined`) and search by client name, email, or service type.
   - Transition booking statuses (`Confirm`, `Decline`, `Complete`), save internal operator notes (`PATCH /api/bookings/:id`), or remove entries (`DELETE /api/bookings/:id`).
 - **Classic Responsive UI & Motion Background:** Warm editorial styling with CSS keyframe ambient orbs, rotating dashed rings, and gentle pointer parallax.
+- **Confirmation Email:**
+  - Sending automated confirmation and decline emails to client email addresses.
 
 ## Tech Stack
 
@@ -33,6 +35,8 @@ booking-manager/
 │   │   └── bookingRoutes.js       # /api/bookings route definitions
 │   ├── sql/
 │   │   └── schema.sql             # Database & bookings table schema
+|   ├── Utils/
+│   │   └── mailer.js              # Email confirmation
 │   ├── .env.example               # Backend environment variable template
 │   ├── package.json
 │   └── server.js                  # Express entry point & /api/health route
