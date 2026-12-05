@@ -3,9 +3,9 @@ export default function Navbar({ activeView, onSwitchView, pendingCount, theme, 
     <header className="topbar">
       <div className="topbar-inner">
         <div className="brand">
-          <span className="brand-mark">A</span>
+          <span className="brand-mark">B</span>
           <div>
-            <h1 className="brand-title">Atelier Desk</h1>
+            <h1 className="brand-title">Booking Desk</h1>
             <p className="brand-subtitle">Appointment &amp; Schedule Manager</p>
           </div>
         </div>
