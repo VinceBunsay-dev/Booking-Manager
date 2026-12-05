@@ -212,6 +212,7 @@ body {
   font-family: "Cormorant Garamond", serif;
   font-size: 1.45rem;
   line-height: 1.1;
+  color: var(--ink-muted);
 }
 
 .brand-subtitle {
