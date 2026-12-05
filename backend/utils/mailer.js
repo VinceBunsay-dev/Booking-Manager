@@ -1,20 +1,12 @@
 import nodemailer from "nodemailer";
 
-const transporter =
-  process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD
-    ? nodemailer.createTransport({
-        service: "gmail",
-        auth: {
-          user: process.env.GMAIL_USER,
-          pass: process.env.GMAIL_APP_PASSWORD,
-        },
-      })
-    : null;
-
 export async function sendBookingStatusEmail(booking) {
   console.log("Attempting email for booking:", booking?.id, booking?.status, booking?.client_email);
 
-  if (!transporter) {
+  const gmailUser = process.env.GMAIL_USER?.trim();
+  const gmailPass = process.env.GMAIL_APP_PASSWORD?.replace(/\s+/g, "");
+
+  if (!gmailUser || !gmailPass) {
     console.log("Skipping email: GMAIL_USER or GMAIL_APP_PASSWORD is missing");
     return;
   }
@@ -23,6 +15,16 @@ export async function sendBookingStatusEmail(booking) {
     console.log("Skipping email: missing client_email");
     return;
   }
+
+  const transporter = nodemailer.createTransport({
+    host: "smtp.gmail.com",
+    port: 465,
+    secure: true,
+    auth: {
+      user: gmailUser,
+      pass: gmailPass,
+    },
+  });
 
   const isConfirmed = String(booking.status).toLowerCase() === "confirmed";
   const subject = isConfirmed
@@ -48,7 +50,7 @@ export async function sendBookingStatusEmail(booking) {
 
   try {
     const info = await transporter.sendMail({
-      from: `"Booking Desk" <${process.env.GMAIL_USER}>`,
+      from: `"Booking Desk" <${gmailUser}>`,
       to: booking.client_email,
       subject,
       html,
