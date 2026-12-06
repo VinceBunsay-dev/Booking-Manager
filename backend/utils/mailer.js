@@ -1,13 +1,16 @@
-import nodemailer from "nodemailer";
-
 export async function sendBookingStatusEmail(booking) {
-  console.log("Attempting email for booking:", booking?.id, booking?.status, booking?.client_email);
+  console.log(
+    "Attempting email via Vercel Gmail Relay for booking:",
+    booking?.id,
+    booking?.status,
+    booking?.client_email
+  );
 
-  const gmailUser = process.env.GMAIL_USER?.trim();
-  const gmailPass = process.env.GMAIL_APP_PASSWORD?.replace(/\s+/g, "");
+  const relayUrl = process.env.EMAIL_RELAY_URL?.trim();
+  const relaySecret = process.env.EMAIL_RELAY_SECRET?.trim();
 
-  if (!gmailUser || !gmailPass) {
-    console.log("Skipping email: GMAIL_USER or GMAIL_APP_PASSWORD is missing");
+  if (!relayUrl || !relaySecret) {
+    console.log("Skipping email: EMAIL_RELAY_URL or EMAIL_RELAY_SECRET is missing");
     return;
   }
 
@@ -15,16 +18,6 @@ export async function sendBookingStatusEmail(booking) {
     console.log("Skipping email: missing client_email");
     return;
   }
-
-  const transporter = nodemailer.createTransport({
-    host: "smtp.gmail.com",
-    port: 465,
-    secure: true,
-    auth: {
-      user: gmailUser,
-      pass: gmailPass,
-    },
-  });
 
   const isConfirmed = String(booking.status).toLowerCase() === "confirmed";
   const subject = isConfirmed
@@ -49,14 +42,28 @@ export async function sendBookingStatusEmail(booking) {
   `;
 
   try {
-    const info = await transporter.sendMail({
-      from: `"Booking Desk" <${gmailUser}>`,
-      to: booking.client_email,
-      subject,
-      html,
+    const response = await fetch(relayUrl, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-relay-secret": relaySecret,
+      },
+      body: JSON.stringify({
+        to: booking.client_email,
+        subject,
+        html,
+      }),
     });
-    console.log("Email sent successfully:", info.messageId);
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      console.error("Vercel Relay error:", response.status, data);
+      return;
+    }
+
+    console.log("Email sent successfully via Vercel Gmail Relay:", data.messageId);
   } catch (err) {
-    console.error("Failed to send booking status email:", err);
+    console.error("Failed to call Vercel Gmail Relay:", err);
   }
 }

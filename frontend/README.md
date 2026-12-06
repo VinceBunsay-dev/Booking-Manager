@@ -56,3 +56,7 @@ booking-manager/
     │   └── main.jsx
     ├── .env.example               # Frontend environment variable template
     └── package.json
+|__ email-confiramation/   <-- new Vercel project (Root Directory = email-confirmation)
+    ├── api/
+    │   └── send-email.js
+    └── package.json
