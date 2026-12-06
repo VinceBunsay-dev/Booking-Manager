@@ -1,3 +1,36 @@
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+function formatBookingDate(rawDate) {
+  if (!rawDate) return "N/A";
+
+  const str = String(rawDate).trim();
+
+  // If it's a date-only string like "2026-12-06", parse it safely in UTC
+  const dateOnlyMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(str);
+  const parsed = dateOnlyMatch
+    ? new Date(Date.UTC(Number(dateOnlyMatch[1]), Number(dateOnlyMatch[2]) - 1, Number(dateOnlyMatch[3])))
+    : new Date(str);
+
+  if (Number.isNaN(parsed.getTime())) {
+    return str;
+  }
+
+  return parsed.toLocaleDateString("en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
 export async function sendBookingStatusEmail(booking) {
   console.log(
     "Attempting email via Vercel Gmail Relay for booking:",
@@ -19,25 +52,36 @@ export async function sendBookingStatusEmail(booking) {
     return;
   }
 
-  const isConfirmed = String(booking.status).toLowerCase() === "confirmed";
+  const statusNormalized = String(booking.status ?? "").trim().toLowerCase();
+  const isConfirmed = statusNormalized === "confirmed";
+
+  const serviceType = escapeHtml(booking.service_type || "Appointment");
+  const clientName = escapeHtml(booking.client_name || "Valued Client");
+  const statusText = escapeHtml(booking.status || (isConfirmed ? "confirmed" : "declined"));
+  const formattedDate = escapeHtml(formatBookingDate(booking.booking_date));
+  const timeSlot = escapeHtml(booking.time_slot || "N/A");
+  const operatorNotes = booking.operator_notes?.trim()
+    ? `<p style="margin: 14px 0;"><strong>Operator Notes:</strong> ${escapeHtml(booking.operator_notes.trim())}</p>`
+    : "";
+
   const subject = isConfirmed
-    ? `Appointment Confirmed: ${booking.service_type}`
-    : `Appointment Declined: ${booking.service_type}`;
+    ? `Appointment Confirmed: ${booking.service_type || "Booking"}`
+    : `Appointment Declined: ${booking.service_type || "Booking"}`;
 
   const html = `
     <div style="font-family: Arial, sans-serif; max-width: 520px; margin: auto; padding: 20px; border: 1px solid #e5e7eb; border-radius: 8px;">
-      <h2 style="color: ${isConfirmed ? "#15803d" : "#b91c1c"};">
+      <h2 style="margin-top: 0; color: ${isConfirmed ? "#15803d" : "#b91c1c"};">
         Booking ${isConfirmed ? "Confirmed" : "Declined"}
       </h2>
-      <p>Hi <strong>${booking.client_name}</strong>,</p>
-      <p>Your appointment request has been <strong>${booking.status}</strong>.</p>
-      <ul>
-        <li><strong>Service:</strong> ${booking.service_type}</li>
-        <li><strong>Date:</strong> ${booking.booking_date}</li>
-        <li><strong>Time:</strong> ${booking.time_slot}</li>
+      <p style="margin: 12px 0;">Hi <strong>${clientName}</strong>,</p>
+      <p style="margin: 12px 0;">Your appointment request has been <strong>${statusText}</strong>.</p>
+      <ul style="margin: 14px 0; padding-left: 20px; line-height: 1.6;">
+        <li><strong>Service:</strong> ${serviceType}</li>
+        <li><strong>Date:</strong> ${formattedDate}</li>
+        <li><strong>Time:</strong> ${timeSlot}</li>
       </ul>
-      ${booking.operator_notes ? `<p><strong>Operator Notes:</strong> ${booking.operator_notes}</p>` : ""}
-      <p style="color: #6b7280; font-size: 13px;">Thank you for using Booking Desk.</p>
+      ${operatorNotes}
+      <p style="color: #6b7280; font-size: 13px; margin-bottom: 0;">Thank you for using Booking Desk.</p>
     </div>
   `;
 
@@ -49,13 +93,19 @@ export async function sendBookingStatusEmail(booking) {
         "x-relay-secret": relaySecret,
       },
       body: JSON.stringify({
-        to: booking.client_email,
+        to: booking.client_email.trim(),
         subject,
         html,
       }),
     });
 
-    const data = await response.json();
+    const rawText = await response.text();
+    let data = {};
+    try {
+      data = rawText ? JSON.parse(rawText) : {};
+    } catch {
+      data = { raw: rawText };
+    }
 
     if (!response.ok) {
       console.error("Vercel Relay error:", response.status, data);
